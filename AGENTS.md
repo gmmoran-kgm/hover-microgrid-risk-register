@@ -4,12 +4,18 @@ The Hover Energy integrated microgrid risk register, under version control.
 
 ## Ground rules
 
-- The risk content under `content/` is the source of truth. The workbook is
-  generated from it. Never hand-edit the workbook and expect the change to
-  survive: it is lost at the next build. Edits go into `content/`.
-- The workbook is nonetheless committed, at one canonical filename, because the
-  derived values exist only after Excel has calculated it. The readable record
-  of what changed lives in `fingerprint/risk_register.txt`.
+- **The workbook is the source of truth, as of 18 December 2026.** It is edited
+  directly in Excel. `content/` and `build_register.py` are the historical
+  record of how v1.0 to v1.3 were generated and are not updated when the
+  workbook changes.
+- **Never run `build_register.py` against an existing workbook.** It does not
+  modify the workbook, it replaces it from `content/`, which would revert every
+  manual edit made since v1.3 in one command. The script refuses unless passed
+  `--force`. Do not pass `--force` without the user asking for a rebuild in
+  those words and taking a backup first.
+- There is no importer that reads the workbook back into `content/`. A rebuild
+  means re-entering the intervening work by hand.
+- The readable record of what changed lives in `fingerprint/risk_register.txt`.
 - Never renumber risks. Risk IDs are positional in the build, so new risks are
   appended to a content part rather than inserted, and existing IDs do not move.
   Copies already issued to SharePoint cite those IDs.
@@ -33,6 +39,9 @@ The Hover Energy integrated microgrid risk register, under version control.
 
 ## Structure
 
+Historical, superseded 18 December 2026, kept as the record of how v1.0 to v1.3
+were generated:
+
 - `content/risks_a.py` - VAWT: aerodynamics, over-speed, structural, mechanical
 - `content/risks_b.py` - solar photovoltaic, battery storage, genset, switchgear
   and interconnection
@@ -49,33 +58,31 @@ Each risk is one tuple of 26 fields, in the order documented at the top of
 
 ## Things that are easy to get wrong
 
-- Adding a risk means editing two files. A new tuple in a risk part and a new
-  score in `reg_scores.py`, in the same position.
-- The regulatory and permitting category can raise a risk's governing
-  consequence. Where it does, the build raises the residual and target
-  consequence by the same amount so the reduction originally judged for that
-  risk is preserved rather than flattened. See assumption A-12.
-- `build_register.py` writes formulas, not values. Every derived cell is empty
-  until Excel opens and saves the file.
-- The Risk Matrix tab counts over a fixed row range. Adding risks extends the
-  register, and the build regenerates the ranges, but a workbook edited by hand
-  in Excel will not have them extended.
+- Running `build_register.py`. See above. It is the one command that can lose
+  real work here.
+- Adding a risk by hand means inserting the row above the last row, so formulas
+  and dropdowns are inherited, and filling the formula columns down rather than
+  typing values into them. Columns N, O, P, Q, V, W, AB, AC and AK are formulas.
+- Never renumber. Copies already issued to SharePoint cite the existing
+  identifiers. New risks take the next number in sequence.
+- The Risk Matrix tab counts over fixed row ranges. Rows added by hand are not
+  automatically inside them. Extend the ranges or the dashboard undercounts.
 - Column letters shift when a column is added. Any new column after M moves
-  everything to its right, including the references in `tools/fingerprint.py`
-  and `tools/check_workbook.py`, which both carry the column numbers.
+  everything to its right, including the column numbers carried in
+  `tools/fingerprint.py` and `tools/check_workbook.py`. Both must be updated in
+  the same change, and `check_workbook.py` checks the column 40 header as a
+  tripwire for exactly this.
 
 ## Committing the workbook
 
-`build_register.py` writes the workbook with no cached formula results. Excel
-recalculates on open, but `openpyxl`, the fingerprint and every downstream
-reader take the cache, so a script-written file serves whatever the cache last
-held.
+A workbook edited and saved in Excel carries its cached results already, so the
+ordering problem that applies to a generated workbook does not arise in normal
+use. It would arise again after a forced rebuild, and the check still guards it.
 
-So the flow is:
+The flow is:
 
-1. `python build_register.py`
-2. **Open the workbook in Excel and save it.** This is the step that fills the
-   cache.
+1. Edit in Excel, save, close.
+2. `python tools/check_workbook.py`
 3. Commit that file.
 
 `tools/check_workbook.py` enforces it. Install it as a commit hook once per

@@ -12,8 +12,8 @@ scope around them. 137 risks across 17 categories.
 | Path | What it is |
 |---|---|
 | `Hover_Microgrid_Risk_Register.xlsx` | The working copy. One canonical filename, no date or version in it. |
-| `content/` | The risk content as plain text. This is the source of truth. |
-| `build_register.py` | Generates the workbook from `content/`. |
+| `content/` | How v1.0 to v1.3 were generated. Historical. Superseded, see below. |
+| `build_register.py` | The generator that built v1.0 to v1.3. Superseded, and guarded so it cannot overwrite. |
 | `fingerprint/risk_register.txt` | Plain-text dump of the built workbook, regenerated on every commit. |
 | `tools/fingerprint.py` | The script that writes the fingerprint. |
 | `tools/check_workbook.py` | Refuses a workbook that is stale or not yet calculated. |
@@ -38,23 +38,47 @@ Export with the old naming when a version goes out:
     git tag -l
     git show v1.3:Hover_Microgrid_Risk_Register.xlsx > 20261218_v1_3_Hover_Microgrid_Risk_Register.xlsx
 
-## Source of truth, and what is generated
+## The workbook is the source of truth
 
-The risk content lives as plain text under `content/`, and the workbook is built
-from it. Hand edits to the workbook are lost at the next build. All content
-changes go into `content/`.
+Until 18 December 2026 the risk content lived as plain text under `content/` and
+the workbook was generated from it by `build_register.py`. That is no longer how
+this register works. The workbook is now edited directly in Excel, and it is the
+source of truth.
 
-The workbook is still committed, because the derived values exist only after
-Excel has calculated it, and because the register is a deliverable that people
-open rather than build.
+`content/` and `build_register.py` are kept as the record of how v1.0 to v1.3
+were built. They do not carry anything added to the workbook by hand since v1.3,
+and they are not updated when the workbook changes.
 
-```
-content/risks_a.py      VAWT: aerodynamics, over-speed, structural, mechanical
-content/risks_b.py      Solar photovoltaic, battery storage, genset, switchgear and interconnection
-content/risks_c.py      MMS and controls, site and roof, permitting, installation, operations, delivery
-content/risks_d.py      Added at v1.2 from the Samson Bienstock risk review
-content/reg_scores.py   Regulatory and permitting consequence score per risk, in register order
-```
+## How the workbook can be overwritten, and what stops it
+
+`build_register.py` does not open the existing workbook and modify it. It
+constructs a new one from `content/` and saves it over whatever is at
+`Hover_Microgrid_Risk_Register.xlsx`. Running it would therefore discard every
+manual edit made since v1.3, in one command, with no warning and no partial
+loss. Everything would simply revert to v1.3.
+
+Three things now stand in the way.
+
+1. **The script refuses.** `build_register.py` exits without writing if the
+   workbook already exists, and explains why. Overriding it takes an explicit
+   `--force`, and the message tells you to take a backup from git first.
+
+2. **The commit hook checks.** `tools/check_workbook.py` runs on every commit
+   that touches the workbook and verifies it against itself. It will not catch a
+   full revert to v1.3, because v1.3 is internally consistent, but it catches a
+   bad hand edit.
+
+3. **Git holds the history.** Every committed version of the workbook is
+   recoverable. If a rebuild does happen, `git show HEAD:Hover_Microgrid_Risk_Register.xlsx`
+   brings the last committed state back.
+
+The protection that matters most is the first, and it is the reason the guard
+exists rather than a note in a README that nobody reads at the moment they run a
+one-word command.
+
+If a from-scratch rebuild is ever genuinely wanted, it means re-entering by hand
+into `content/` everything added to the workbook since v1.3. There is no
+importer that reads the workbook back into `content/`.
 
 ## The fingerprint, and why it exists
 
@@ -86,34 +110,52 @@ Python 3.10 or later with `openpyxl`.
 
 ## Routine
 
-1. Edit the risk content in `content/`. Adding a risk means a new tuple in a risk
-   part **and** a new score in the same position in `content/reg_scores.py`. The
-   build stops with an error if the two disagree.
-2. Set `VERSION` and `RELEASE_DATE` near the top of `build_register.py`.
-   `RAISED_DATE` is the date the register was first raised and does not change.
-3. Build:
-
-       python build_register.py
-
-4. **Open the workbook in Excel and save it.** This fills the formula cache.
-   Until it is done, every derived cell reads as empty to anything but Excel.
-5. Check:
+1. Open `Hover_Microgrid_Risk_Register.xlsx` in Excel and make the change.
+   Scores, prose, owners, status, new rows, all of it goes here.
+2. Save and close.
+3. Check:
 
        python tools/check_workbook.py
 
-   It verifies every derived value against the content and against the published
-   5 by 5 matrix, and reports the level distribution. It must report no problems.
-6. Commit. The hook refreshes the fingerprint and stages it.
+   It verifies the workbook against itself and must report no problems. See
+   below for what it covers.
+4. Commit. The hook re-runs the check and regenerates and stages the
+   fingerprint.
 
        git add -A
        git commit -m "vN: what changed"
        git tag vN
 
-7. Push, then export the dated snapshot from the tag to SharePoint if this
+5. Push, then export the dated snapshot from the tag to SharePoint if this
    version is being issued. Not every version goes to SharePoint.
 
        git push
        git push --tags
+       git show vN:Hover_Microgrid_Risk_Register.xlsx > 20261218_v1_4_Hover_Microgrid_Risk_Register.xlsx
+
+### Adding a risk by hand
+
+Insert the new row above the last row so the formulas and the dropdowns are
+inherited, then fill the hand-maintained columns. Give it the next identifier in
+sequence; never renumber, because copies already issued cite the existing
+numbers. Columns N, O, P, Q, V, W, AB, AC and AK are formulas and should be
+filled down, not typed. Check that the Risk Matrix tab count ranges reach the new
+last row.
+
+### What the checker covers
+
+Identifiers sequential, unique and well formed. Titles present and unique. Every
+probability and consequence score a whole number 1 to 5. The highest consequence
+and the governing consequence category correct. Each score equal to probability
+times consequence. Each level matching the 5 by 5 matrix as published on the
+Scoring Methodology tab of the same workbook. Residual no worse than inherent,
+and target no worse than residual. Review frequency following the inherent level.
+Category, subsystem, owner, strategy, status and proximity drawn from the
+Taxonomy and Lists tab. No em dashes in the text columns.
+
+The matrix and the permitted value lists are read from the workbook rather than
+hardcoded, so a deliberate methodology change is honoured rather than flagged. A
+matrix cell holding anything that is not a level name is an error.
 
 Install the hook once per clone. `.git/hooks/` is not tracked by git.
 
@@ -204,3 +246,16 @@ onward follow the convention and carry the workbook.
   no other entry changed. Repository restructured at this version to the standing
   Hover convention: canonical filename, workbook committed, fingerprint, tools
   and hook. The register content is identical to the v1.3 issued to SharePoint.
+
+## Change of working method, 18 December 2026
+
+The register was generated from text source for v1.0 to v1.3. From v1.3 onward
+the workbook is edited directly in Excel and is the source of truth. This was a
+deliberate decision, taken once the register was built and the remaining work
+became editing rather than construction.
+
+What changed with it: `build_register.py` gained a refuse-to-overwrite guard;
+`tools/check_workbook.py` was rewritten to verify the workbook against itself
+rather than against `content/`, since every legitimate hand edit now disagrees
+with `content/` by definition; and the fingerprint became the primary readable
+record of what changed, rather than a supplement to the content diff.

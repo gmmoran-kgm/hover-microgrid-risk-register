@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the Hover Energy microgrid risk register workbook."""
 
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -40,6 +41,33 @@ FONT_SIZE = 11
 # git tag. Dated snapshots are exported from a tag at release points, never
 # built here. See README.md.
 OUT = str(HERE / "Hover_Microgrid_Risk_Register.xlsx")
+
+# ---------------------------------------------------------------------------
+# SUPERSEDED AS OF 18 DECEMBER 2026.
+#
+# The workbook is now the source of truth and is edited directly in Excel. The
+# content files under content/ are a historical record of how versions v1.0 to
+# v1.3 were generated, and they do not carry anything added to the workbook by
+# hand since. Running this script rebuilds the workbook from those files and
+# destroys every manual edit made since v1.3.
+#
+# This guard exists because that command is one word long and the loss would be
+# silent and total.
+# ---------------------------------------------------------------------------
+if os.path.exists(OUT) and "--force" not in sys.argv:
+    sys.exit(
+        "build_register.py: refusing to overwrite an existing workbook.\n"
+        "\n"
+        "The workbook is the source of truth as of 18 December 2026 and is edited\n"
+        "directly in Excel. content/ is a historical snapshot of v1.3 and does not\n"
+        "hold anything added by hand since. Rebuilding would discard all of it.\n"
+        "\n"
+        "If a from-scratch rebuild is genuinely wanted, move the existing workbook\n"
+        "aside first so it can be recovered, then pass --force:\n"
+        "\n"
+        "    git show HEAD:Hover_Microgrid_Risk_Register.xlsx > backup.xlsx\n"
+        "    python build_register.py --force\n"
+    )
 
 # ----------------------------------------------------------------------------
 # Styles
@@ -929,7 +957,6 @@ for i, (eid, subj, text) in enumerate(EXCLUSIONS):
 
 wb.active = 0
 
-import os
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 wb.save(OUT)
 print(f"written: {OUT}")
