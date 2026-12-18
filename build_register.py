@@ -27,7 +27,7 @@ assert all(isinstance(v, int) and 1 <= v <= 5 for v in REG_SCORES)
 
 # ---------------------------------------------------------------------------
 # Release settings. Change these two for each new version, then run this script.
-VERSION = "v1.2"
+VERSION = "v1.3"
 RELEASE_DATE = "2026-12-18"      # issue date of this version: filename and Last Reviewed
 RAISED_DATE = "2026-12-15"       # date the register was first raised; does not change
 # ---------------------------------------------------------------------------

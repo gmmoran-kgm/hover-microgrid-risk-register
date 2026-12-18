@@ -149,3 +149,10 @@ reflected back into the source before the next version is built.
   his figures conflicted with the current engineering position the current
   position was kept. Four of his rows were already covered by RSK-002, RSK-007,
   RSK-020 and RSK-001 and were not duplicated. 137 risks.
+- **v1.3**, 18 December 2026. RSK-082 narrowed. The control system naming
+  decision is made, so the entry now covers only the formal trademark and
+  domain clearance that remains before either name is used externally.
+  Inherent probability reduced from 4 to 3 and target probability from 2 to 1.
+  The selected names are deliberately not written into the register until
+  clearance is obtained, so that no entry has to be reworked if a name
+  changes. 137 risks, no other entry changed.
