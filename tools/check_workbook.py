@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Verify a built Hover microgrid risk register workbook.
+"""Refuse a risk register workbook that is stale or not yet calculated.
 
-Checks every derived value in the workbook against the source content and
-against the published 5 by 5 matrix. Run it after every build, before any
-release. Exits 0 when the workbook is sound, 1 when it is not.
+Checks every derived value in the workbook against the source content under
+content/ and against the published 5 by 5 matrix. Run it after every build and
+before every commit. Exits 0 when the workbook is sound, 1 when it is not.
 
 Usage:
-    python verify_register.py                     checks the newest file in out
-    python verify_register.py path\\to\\file.xlsx   checks a named file
+    python tools/check_workbook.py                      the canonical workbook
+    python tools/check_workbook.py path\\to\\file.xlsx     a named file
 
 The workbook must have been recalculated first, by opening and saving it in
-Excel or by running recalc on it. openpyxl writes formulas without cached
-values, so an unrecalculated workbook reads back as empty and this script
-reports that rather than passing silently.
+Excel. openpyxl writes formulas without cached values, so an unrecalculated
+workbook reads back as empty and this script reports that rather than passing
+silently. tools/pre-commit runs this automatically when the workbook is staged.
 """
 
 import sys
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE / "content"))
 
 from risks_a import RISKS_A          # noqa: E402
@@ -55,15 +55,17 @@ C_FREQ = 37
 NCOL = 40
 
 
-def newest_build():
-    files = sorted((HERE / "out").glob("*_Hover_Microgrid_Risk_Register.xlsx"))
-    if not files:
-        sys.exit("No built workbook found in out. Run build_register.py first.")
-    return files[-1]
+CANONICAL = HERE / "Hover_Microgrid_Risk_Register.xlsx"
+
+
+def default_workbook():
+    if not CANONICAL.exists():
+        sys.exit(f"Not found: {CANONICAL.name}. Run build_register.py first.")
+    return CANONICAL
 
 
 def main():
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else newest_build()
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else default_workbook()
     if not path.exists():
         sys.exit(f"Not found: {path}")
 

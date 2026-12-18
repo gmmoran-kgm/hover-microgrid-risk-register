@@ -1,82 +1,126 @@
-# Hover Microgrid Risk Register
+# hover-microgrid-risk-register
 
-Source and build tooling for the Hover Energy integrated microgrid risk register.
+Version control for the Hover Energy integrated microgrid risk register.
 
 The register covers the proprietary HE4.5 vertical axis wind turbine, original
 equipment manufacturer solar photovoltaic, battery energy storage, the rotating
 genset, and the Microgrid Management System, together with the site and delivery
-scope around them.
+scope around them. 137 risks across 17 categories.
 
-## How this repository works
+## What is here
 
-The risk content is held as plain text in `content/`. The Excel workbook is
-**generated** from that content by `build_register.py`. The workbook is not the
-source of truth and is not committed.
+| Path | What it is |
+|---|---|
+| `Hover_Microgrid_Risk_Register.xlsx` | The working copy. One canonical filename, no date or version in it. |
+| `content/` | The risk content as plain text. This is the source of truth. |
+| `build_register.py` | Generates the workbook from `content/`. |
+| `fingerprint/risk_register.txt` | Plain-text dump of the built workbook, regenerated on every commit. |
+| `tools/fingerprint.py` | The script that writes the fingerprint. |
+| `tools/check_workbook.py` | Refuses a workbook that is stale or not yet calculated. |
+| `tools/pre-commit` | Runs the check, regenerates and stages the fingerprint. |
 
-This is the same pattern as the controls scenario register, where the database is
-authoritative and the workbook is an export. The difference here is that the
-source is plain text, so the whole register is reproducible from this repository
-and every change to a risk shows as a readable line in a Git diff.
+## Why the filename has no date or version in it
+
+Outside this repo the convention is a date-prefixed name with a version suffix,
+for example `20261218_v1_3_Hover_Microgrid_Risk_Register.xlsx`. That convention
+exists to answer "which copy is which" when the only record is a folder listing.
+Inside a repo, git answers that question, and keeping the dated names as well
+would mean every version is stored twice and `git log` tells you nothing.
+
+So the split is the same one used across the Hover repos:
+
+- **Here**: one canonical file, history in git, tags for the versions that ship.
+- **SharePoint**: date-prefixed snapshots, exported at release points, which stay
+  the official company copies.
+
+Export with the old naming when a version goes out:
+
+    git tag -l
+    git show v1.3:Hover_Microgrid_Risk_Register.xlsx > 20261218_v1_3_Hover_Microgrid_Risk_Register.xlsx
+
+## Source of truth, and what is generated
+
+The risk content lives as plain text under `content/`, and the workbook is built
+from it. Hand edits to the workbook are lost at the next build. All content
+changes go into `content/`.
+
+The workbook is still committed, because the derived values exist only after
+Excel has calculated it, and because the register is a deliverable that people
+open rather than build.
 
 ```
 content/risks_a.py      VAWT: aerodynamics, over-speed, structural, mechanical
 content/risks_b.py      Solar photovoltaic, battery storage, genset, switchgear and interconnection
 content/risks_c.py      MMS and controls, site and roof, permitting, installation, operations, delivery
 content/risks_d.py      Added at v1.2 from the Samson Bienstock risk review
-content/reg_scores.py   Regulatory and permitting consequence score for each risk, in register order
-build_register.py       Builds the workbook into out/
-verify_register.py      Checks a built workbook against the content and the published matrix
-out/                    Built workbooks. Contents are not committed.
+content/reg_scores.py   Regulatory and permitting consequence score per risk, in register order
 ```
+
+## The fingerprint, and why it exists
+
+`git diff` on an `.xlsx` says `Binary files differ` and nothing else. Excel also
+rewrites the whole zip when the file is merely opened and closed, so the binary
+changing does not mean the content changed.
+
+The prose of each risk already diffs cleanly in `content/`. What the fingerprint
+adds is everything that exists only after the build: the governing consequence
+category, the highest consequence, the three scores, the three levels, the review
+frequency, the level distribution and the scoring scales themselves.
+
+Two lines per risk. The first carries identity and a short digest of the prose
+fields, so a wording change shows without duplicating the prose. The second
+carries every score and every derived value, so a scoring change touches one
+line.
+
+    git diff fingerprint/            # what actually changed
+    git log -p -- fingerprint/       # the history of a single risk
+
+If the fingerprint does not change, the commit carries no change to the register,
+whatever the binary did.
 
 ## Requirements
 
-Python 3.10 or later with `openpyxl` installed.
+Python 3.10 or later with `openpyxl`.
 
-```
-pip install openpyxl
-```
+    pip install openpyxl
 
-## Building a new version
+## Routine
 
-1. Edit the risk content in `content/`. Every risk is one entry with 26 fields,
-   in the order documented at the top of `content/risks_a.py`.
-2. If a risk is added or removed, add or remove the matching entry in
-   `content/reg_scores.py`. The two must stay the same length and the same order.
-   The build stops with an error if they do not match.
-3. Open `build_register.py` and set `VERSION` and `RELEASE_DATE` near the top.
+1. Edit the risk content in `content/`. Adding a risk means a new tuple in a risk
+   part **and** a new score in the same position in `content/reg_scores.py`. The
+   build stops with an error if the two disagree.
+2. Set `VERSION` and `RELEASE_DATE` near the top of `build_register.py`.
    `RAISED_DATE` is the date the register was first raised and does not change.
-4. Build:
+3. Build:
 
-   ```
-   python build_register.py
-   ```
+       python build_register.py
 
-   The workbook is written to `out/` with a date-prefixed, versioned name, for
-   example `20261215_v1_1_Hover_Microgrid_Risk_Register.xlsx`.
-5. Open the workbook in Excel and save it. openpyxl writes formulas without
-   cached values, so this step is what populates every derived cell. Until it is
-   done the workbook reads as empty to anything other than Excel.
-6. Verify:
+4. **Open the workbook in Excel and save it.** This fills the formula cache.
+   Until it is done, every derived cell reads as empty to anything but Excel.
+5. Check:
 
-   ```
-   python verify_register.py
-   ```
+       python tools/check_workbook.py
 
-   This checks every derived value against the content and against the published
-   5 by 5 matrix, and reports the level distribution. It must report no problems
-   before the version is released.
-7. Place the released workbook on SharePoint as a dated snapshot, in the same way
-   as the controls scenario register.
-8. Commit and tag:
+   It verifies every derived value against the content and against the published
+   5 by 5 matrix, and reports the level distribution. It must report no problems.
+6. Commit. The hook refreshes the fingerprint and stages it.
 
-   ```
-   git add -A
-   git commit -m "vX.Y: short description of what changed"
-   git tag YYYYMMDD_vX_Y_risk_register
-   git push
-   git push --tags
-   ```
+       git add -A
+       git commit -m "vN: what changed"
+       git tag vN
+
+7. Push, then export the dated snapshot from the tag to SharePoint if this
+   version is being issued. Not every version goes to SharePoint.
+
+       git push
+       git push --tags
+
+Install the hook once per clone. `.git/hooks/` is not tracked by git.
+
+    cp tools/pre-commit .git/hooks/pre-commit
+
+To switch it off, delete `.git/hooks/pre-commit`. For one commit only, use
+`HOVER_SKIP_CHECK=1 git commit ...`.
 
 ## Scoring
 
@@ -91,42 +135,44 @@ cost, and regulatory and permitting.
 The risk level is read from the published 5 by 5 matrix by probability and
 consequence, not calculated from the numeric score. The numeric score is carried
 separately for sorting only. The matrix is deliberately not a pure product: a
-consequence of 5 at a probability of 2 is not treated the same as a consequence of
-2 at a probability of 5.
+consequence of 5 at a probability of 2 is not treated the same as a consequence
+of 2 at a probability of 5.
 
 Inherent scores stand as assessed. The consequence bands are deliberately not
 widened to reduce the apparent inherent risk, so the inherent distribution is
 weighted toward High. Management of the register runs on the residual and target
-positions. This is recorded as assumption A-11 in the workbook.
+positions.
 
 ## Relationship to the controls scenario register
 
-This register sits above the MMS Controls Scenario Register. Operational detection
-and response scenarios live there and are not duplicated here. A risk entry cites
-MG-SCN identifiers and open item numbers as evidence that a control exists, not as
-a risk in its own right.
+This register sits above the MMS Controls Scenario Register. Operational
+detection and response scenarios live there and are not duplicated here. A risk
+entry cites MG-SCN identifiers and open item numbers as evidence that a control
+exists, not as a risk in its own right.
 
 ## Things that are not settled
 
-These are recorded as assumptions in the workbook and are repeated here so they
-are visible in the repository.
+Recorded as assumptions in the workbook and repeated here so they are visible in
+the repository.
 
 - **A-02.** The dollar and duration bands in the consequence scale have not been
   confirmed against Hover financial thresholds. Changing the band text on the
   Scoring Methodology tab does not change any score. The scores in register
   columns H to M are hand assigned and must be reviewed against revised bands.
 - **A-05.** Hover owner entries are discipline and function names, not named
-  individuals. They need mapping to the actual organization before the register is
-  issued for action.
+  individuals. They need mapping to the actual organization before the register
+  is issued for action.
 - **E-02.** No component-level failure mode and effects analysis has been
   performed. It can be added below this register if required.
 
-## Do not edit the workbook and expect it to survive
+## Tags predating the committed workbook
 
-Edits made directly in the generated workbook are lost at the next build. All
-content changes go into `content/`. The only exception is deliberately overriding
-a derived cell, which the workbook README tab explains, and which should be
-reflected back into the source before the next version is built.
+Tags `20261215_v1_1_risk_register`, `20261218_v1_2_risk_register` and
+`20261218_v1_3_risk_register` predate the convention in this README. At those
+commits the workbook was gitignored, so `git show <tag>:Hover_Microgrid_Risk_Register.xlsx`
+will not produce a file. They are kept as a record of the source at each version.
+The dated copies of v1.1, v1.2 and v1.3 are on SharePoint. Tags from `v1.3`
+onward follow the convention and carry the workbook.
 
 ## Version history
 
@@ -139,20 +185,22 @@ reflected back into the source before the next version is built.
   the reduction originally judged for each risk was preserved. Inherent scoring
   was not otherwise changed.
 - **v1.2**, 18 December 2026. Ten risks added from the Samson Bienstock risk
-  review of December 2026, covering the building speed-up multiplier, the
-  spoiler contribution, the bare rotor power coefficient against the measured
-  0.206, tip speed ratio tracking, protection failing to recognise a runaway,
-  the integrity of the structural analysis itself, drivetrain and active line
-  module function, and two gearbox selection and integration risks. His
-  scoring, his category scheme and the energy model figures he quoted were not
-  carried across: entries are scored by this register's own method, and where
-  his figures conflicted with the current engineering position the current
-  position was kept. Four of his rows were already covered by RSK-002, RSK-007,
-  RSK-020 and RSK-001 and were not duplicated. 137 risks.
+  review of December 2026, covering the building speed-up multiplier, the spoiler
+  contribution, the bare rotor power coefficient against the measured 0.206, tip
+  speed ratio tracking, protection failing to recognise a runaway, the integrity
+  of the structural analysis itself, drivetrain and active line module function,
+  and two gearbox selection and integration risks. His scoring, his category
+  scheme and the energy model figures he quoted were not carried across: entries
+  are scored by this register's own method, and where his figures conflicted with
+  the current engineering position the current position was kept. Four of his
+  rows were already covered by RSK-002, RSK-007, RSK-020 and RSK-001 and were not
+  duplicated. 137 risks.
 - **v1.3**, 18 December 2026. RSK-082 narrowed. The control system naming
-  decision is made, so the entry now covers only the formal trademark and
-  domain clearance that remains before either name is used externally.
-  Inherent probability reduced from 4 to 3 and target probability from 2 to 1.
-  The selected names are deliberately not written into the register until
-  clearance is obtained, so that no entry has to be reworked if a name
-  changes. 137 risks, no other entry changed.
+  decision is made, so the entry now covers only the formal trademark and domain
+  clearance that remains before either name is used externally. Inherent
+  probability reduced from 4 to 3 and target probability from 2 to 1. The
+  selected names are deliberately not written into the register until clearance
+  is obtained, so that no entry has to be reworked if a name changes. 137 risks,
+  no other entry changed. Repository restructured at this version to the standing
+  Hover convention: canonical filename, workbook committed, fingerprint, tools
+  and hook. The register content is identical to the v1.3 issued to SharePoint.

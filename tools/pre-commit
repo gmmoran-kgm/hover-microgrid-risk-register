@@ -1,0 +1,27 @@
+#!/bin/sh
+# 1. Refuse the commit if the workbook carries no cached formula results, or if
+#    a derived value has stopped matching its own inputs. A workbook written by
+#    build_register.py carries no results, and Excel only recalculates on open,
+#    so the fingerprint and every downstream tool would read superseded numbers.
+#    Open it in Excel, save, then commit.
+# 2. Regenerate the workbook fingerprint and stage it, so every commit carries a
+#    readable record of what changed inside the .xlsx.
+# Delete this file to switch both off, or set HOVER_SKIP_CHECK=1 for one commit.
+if command -v python3 >/dev/null 2>&1; then PY=python3; else PY=python; fi
+if ! "$PY" -c "import openpyxl" >/dev/null 2>&1; then
+  echo "pre-commit: openpyxl missing, checks NOT run (pip install openpyxl)" >&2
+  exit 0
+fi
+if git diff --cached --name-only | grep -q 'Hover_Microgrid_Risk_Register.xlsx'; then
+  if [ "$HOVER_SKIP_CHECK" != "1" ]; then
+    "$PY" tools/check_workbook.py Hover_Microgrid_Risk_Register.xlsx || {
+      echo "" >&2
+      echo "pre-commit: refusing the commit. Set HOVER_SKIP_CHECK=1 to override." >&2
+      exit 1
+    }
+  else
+    echo "pre-commit: workbook check SKIPPED by HOVER_SKIP_CHECK=1" >&2
+  fi
+  "$PY" tools/fingerprint.py >/dev/null || { echo "pre-commit: fingerprint.py failed" >&2; exit 1; }
+  git add fingerprint/risk_register.txt
+fi

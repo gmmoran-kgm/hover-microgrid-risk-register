@@ -1,18 +1,18 @@
-# Built workbooks. The register is generated, not edited in place, so builds
-# are not committed. Released copies go to SharePoint as dated snapshots.
-out/*.xlsx
+# Excel lock files, created while a workbook is open
+~$*.xlsx
+~$*.xlsm
+
+# Local recalculation scratch
+*.tmp
+.~lock.*
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
 
-# Excel lock and recovery files
-~$*.xlsx
-*.tmp
-
-# Editor and operating system
+# Editor / OS
 .vscode/
 .idea/
 Thumbs.db

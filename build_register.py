@@ -36,9 +36,10 @@ TODAY = RELEASE_DATE
 FONT_NAME = "Carlito"
 FONT_SIZE = 11
 
-OUT = str(HERE / "out" / (RELEASE_DATE.replace("-", "") + "_" +
-                         VERSION.replace(".", "_") +
-                         "_Hover_Microgrid_Risk_Register.xlsx"))
+# One canonical filename, no date and no version in it. The version lives in the
+# git tag. Dated snapshots are exported from a tag at release points, never
+# built here. See README.md.
+OUT = str(HERE / "Hover_Microgrid_Risk_Register.xlsx")
 
 # ----------------------------------------------------------------------------
 # Styles
