@@ -27,9 +27,10 @@ sys.path.insert(0, str(HERE / "content"))
 from risks_a import RISKS_A          # noqa: E402
 from risks_b import RISKS_B          # noqa: E402
 from risks_c import RISKS_C          # noqa: E402
+from risks_d import RISKS_D          # noqa: E402
 from reg_scores import REG_SCORES    # noqa: E402
 
-SRC = RISKS_A + RISKS_B + RISKS_C
+SRC = RISKS_A + RISKS_B + RISKS_C + RISKS_D
 
 MATRIX = [
     ["Low",    "Low",    "Low",    "Medium",  "Medium"],

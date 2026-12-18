@@ -17,17 +17,18 @@ sys.path.insert(0, str(HERE / "content"))
 from risks_a import RISKS_A
 from risks_b import RISKS_B
 from risks_c import RISKS_C
+from risks_d import RISKS_D
 from reg_scores import REG_SCORES
 
-RISKS = RISKS_A + RISKS_B + RISKS_C
+RISKS = RISKS_A + RISKS_B + RISKS_C + RISKS_D
 N = len(RISKS)
 assert len(REG_SCORES) == N, (len(REG_SCORES), N)
 assert all(isinstance(v, int) and 1 <= v <= 5 for v in REG_SCORES)
 
 # ---------------------------------------------------------------------------
 # Release settings. Change these two for each new version, then run this script.
-VERSION = "v1.1"
-RELEASE_DATE = "2026-12-15"      # issue date of this version: filename and Last Reviewed
+VERSION = "v1.2"
+RELEASE_DATE = "2026-12-18"      # issue date of this version: filename and Last Reviewed
 RAISED_DATE = "2026-12-15"       # date the register was first raised; does not change
 # ---------------------------------------------------------------------------
 

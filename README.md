@@ -22,6 +22,7 @@ and every change to a risk shows as a readable line in a Git diff.
 content/risks_a.py      VAWT: aerodynamics, over-speed, structural, mechanical
 content/risks_b.py      Solar photovoltaic, battery storage, genset, switchgear and interconnection
 content/risks_c.py      MMS and controls, site and roof, permitting, installation, operations, delivery
+content/risks_d.py      Added at v1.2 from the Samson Bienstock risk review
 content/reg_scores.py   Regulatory and permitting consequence score for each risk, in register order
 build_register.py       Builds the workbook into out/
 verify_register.py      Checks a built workbook against the content and the published matrix
@@ -137,3 +138,14 @@ reflected back into the source before the next version is built.
   consequence, residual and target consequence were raised by the same amount so
   the reduction originally judged for each risk was preserved. Inherent scoring
   was not otherwise changed.
+- **v1.2**, 18 December 2026. Ten risks added from the Samson Bienstock risk
+  review of December 2026, covering the building speed-up multiplier, the
+  spoiler contribution, the bare rotor power coefficient against the measured
+  0.206, tip speed ratio tracking, protection failing to recognise a runaway,
+  the integrity of the structural analysis itself, drivetrain and active line
+  module function, and two gearbox selection and integration risks. His
+  scoring, his category scheme and the energy model figures he quoted were not
+  carried across: entries are scored by this register's own method, and where
+  his figures conflicted with the current engineering position the current
+  position was kept. Four of his rows were already covered by RSK-002, RSK-007,
+  RSK-020 and RSK-001 and were not duplicated. 137 risks.

@@ -140,4 +140,16 @@ REG_SCORES = [
     4,  # 125 Intellectual property and freedom to operate
     4,  # 126 Performance claims ahead of measurement
     2,  # 127 Digital Twin superseded assumptions
+
+    # --- Part D: added at v1.2 from the Samson Bienstock review (10) ---
+    2,  # 128 Building speed-up multiplier overstated
+    1,  # 129 Spoiler contribution unquantified
+    2,  # 130 Bare rotor Cp at or near 0.206
+    1,  # 131 Controller cannot hold optimal tip speed ratio
+    4,  # 132 Protection does not recognise a runaway
+    4,  # 133 Structural analysis incomplete or incorrect
+    2,  # 134 Drivetrain cannot deliver usable DC across the range
+    4,  # 135 ALM cannot deliver compliant AC onto the common bus
+    2,  # 136 Gearbox cannot be physically integrated
+    1,  # 137 Gearbox does not achieve the required ratio or torque
 ]
