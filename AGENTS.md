@@ -34,8 +34,6 @@ The Hover Energy integrated microgrid risk register, under version control.
 - State the basis for any figure quoted in a risk description. Where a figure
   comes from published literature rather than measurement of the HE4.5, say so
   in the entry, as the technical library review does.
-- American English. No contractions and no em dashes anywhere in the content,
-  the workbook or the documentation.
 
 ## Structure
 
@@ -93,6 +91,13 @@ clone:
 `HOVER_SKIP_CHECK=1 git commit ...` overrides it for one commit.
 
 Version tags point at the commit carrying the Excel-recalculated file.
+
+## Push policy
+
+Never push.  Garrett pushes.  Commit and stop.
+
+Opening and saving in Excel is Garrett's step, so a push from this side would
+publish a workbook whose cached values do not match its formulas.
 
 ## Repository conventions
 
